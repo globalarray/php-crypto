@@ -497,13 +497,11 @@ PHP_MINIT_FUNCTION(crypto_cipher)
 static inline void php_crypto_cipher_set_algorithm_name(zval *object,
 		char *algorithm, phpc_str_size_t algorithm_len TSRMLS_DC)
 {
-#if PHP_VERSION_ID < 80200
-	php_strtoupper(algorithm, algorithm_len);
-#else
-	zend_str_toupper(algorithm, algorithm_len);
-#endif
+	char *normalized = estrndup(algorithm, algorithm_len);
+	zend_str_toupper(normalized, algorithm_len);
 	zend_update_property_stringl(php_crypto_cipher_ce, PHPC_OBJ_FOR_PROP(object),
-			"algorithm", sizeof("algorithm")-1, algorithm, algorithm_len TSRMLS_CC);
+			"algorithm", sizeof("algorithm")-1, normalized, algorithm_len TSRMLS_CC);
+	efree(normalized);
 }
 /* }}} */
 
@@ -511,21 +509,20 @@ static inline void php_crypto_cipher_set_algorithm_name(zval *object,
 PHP_CRYPTO_API const EVP_CIPHER *php_crypto_get_cipher_algorithm(
 		char *algorithm, phpc_str_size_t algorithm_len)
 {
+	char normalized[PHP_CRYPTO_CIPHER_ALGORITHM_LEN_MAX + 1];
 	const EVP_CIPHER *cipher;
 
 	if (algorithm_len > PHP_CRYPTO_CIPHER_ALGORITHM_LEN_MAX) {
 		return NULL;
 	}
 
-#if PHP_VERSION_ID < 80200
-	php_strtoupper(algorithm, algorithm_len);
-#else
-	zend_str_toupper(algorithm, algorithm_len);
-#endif
-	cipher = EVP_get_cipherbyname(algorithm);
+	memcpy(normalized, algorithm, algorithm_len);
+	normalized[algorithm_len] = '\0';
+	zend_str_toupper(normalized, algorithm_len);
+	cipher = EVP_get_cipherbyname(normalized);
 	if (!cipher) {
-		zend_str_tolower(algorithm, algorithm_len);
-		cipher = EVP_get_cipherbyname(algorithm);
+		zend_str_tolower(normalized, algorithm_len);
+		cipher = EVP_get_cipherbyname(normalized);
 	}
 	return cipher;
 }
@@ -569,7 +566,7 @@ static const EVP_CIPHER *php_crypto_get_cipher_algorithm_from_params_ex(
 			convert_to_string(&z_key_size);
 			phpc_smart_cstr_appendl(&alg_buf, Z_STRVAL(z_key_size), Z_STRLEN(z_key_size));
 			phpc_smart_cstr_appendc(&alg_buf, '-');
-			zval_dtor(&z_key_size);
+			zval_ptr_dtor_nogc(&z_key_size);
 		}
 	}
 
@@ -594,7 +591,7 @@ static const EVP_CIPHER *php_crypto_get_cipher_algorithm_from_params_ex(
 		zval_copy_ctor(&z_mode);
 		convert_to_string(&z_mode);
 		phpc_smart_cstr_appendl(&alg_buf, Z_STRVAL(z_mode), Z_STRLEN(z_mode));
-		zval_dtor(&z_mode);
+		zval_ptr_dtor_nogc(&z_mode);
 	}
 
 	phpc_smart_cstr_0(&alg_buf);

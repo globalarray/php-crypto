@@ -44,6 +44,12 @@ extern zend_module_entry crypto_module_entry;
 #include "php.h"
 #include <openssl/evp.h>
 
+/* The pinned phpc submodule still uses the former Zend offset macro. */
+#include <stddef.h>
+#ifndef XtOffsetOf
+#define XtOffsetOf(type, member) offsetof(type, member)
+#endif
+
 /* PHP Compatibility layer */
 #include "phpc/phpc.h"
 

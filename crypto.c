@@ -182,7 +182,7 @@ PHP_CRYPTO_API void php_crypto_verror(const php_crypto_error_info *info, zend_cl
 	}
 	switch (action) {
 		case PHP_CRYPTO_ERROR_ACTION_ERROR:
-			php_verror(NULL, "", ei->level, ei->msg, args TSRMLS_CC);
+			php_verror(NULL, ei->level, ei->msg, args);
 			break;
 		case PHP_CRYPTO_ERROR_ACTION_EXCEPTION:
 			if (ignore_args) {
